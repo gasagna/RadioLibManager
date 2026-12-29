@@ -428,13 +428,23 @@ class RadioLibManager {
 
         /// @brief Wait until DIO1 activates and read data.
         /// @param packet [in] location where the packet receivd is stored
-        /// @return the return code from RadioLib's readData function
+        /// @return RADIOLIB_ERR_RX_TIMEOUT if the time is over, otherwise the return code from
+        /// RadioLib's readData function
         int16_t _receiveWait(Packet_t& packet) {
             // wait for the interrupt to fire
             while (true) {
                 if (__rx_flag__ == true) {
                     // clear flag
                     __rx_flag__ = false;
+
+                    // the interrupt also fires when the time is over: in that case there is no
+                    // packet to read. We look at the flag of the radio (SX126x only) because
+                    // readData would not notice: it only recognises the timeout in the answer to
+                    // the first command, which here is getPacketLength
+                    if (_radio.getIrqFlags() & RADIOLIB_SX126X_IRQ_TIMEOUT) {
+                        _radio.clearIrqFlags(RADIOLIB_SX126X_IRQ_TIMEOUT);
+                        return RADIOLIB_ERR_RX_TIMEOUT;
+                    }
 
                     // attempt to read stuff
                     int16_t retcode = _radio.readData((uint8_t*)&packet, _radio.getPacketLength());
