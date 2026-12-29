@@ -343,21 +343,17 @@ class RadioLibManager {
                         retcode = _startReceiveWait(ackn, ack_timeout_ms);
 
                         switch (retcode) {
-                            // on time out resend, but not too many times
-                            case(RADIOLIB_ERR_RX_TIMEOUT): {
+                            // on time out resend, but not too many times. Do the same if we have
+                            // received a packet with CRC errors, as it might be a corrupted
+                            // acknowledgment packet. The receiver will know that it has to drop
+                            // the packet if it gets sent more than once
+                            case(RADIOLIB_ERR_RX_TIMEOUT):
+                            case(RADIOLIB_ERR_CRC_MISMATCH): {
                                 if (attempt >= _max_retries) {
                                     _state = RadioLibManagerState::TIMEDOUT;
                                 } else {
                                     _state = _detect_channel_activity == true ? RadioLibManagerState::CAD : RadioLibManagerState::TRANSMIT;
                                 }
-                                break;
-                            }
-                            // if we have received a packet with CRC errors, resend packet
-                            // as it might a corrupted acknowledgment packet. The receiver
-                            // will know that it has to drop the packet if it gets sent more
-                            // than once
-                            case(RADIOLIB_ERR_CRC_MISMATCH): {
-                                _state = _detect_channel_activity == true ? RadioLibManagerState::CAD : RadioLibManagerState::TRANSMIT;
                                 break;
                             }
                             // if we received a packet successfully and it's the packet we expect
