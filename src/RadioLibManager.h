@@ -39,27 +39,15 @@ typedef enum {
 #endif
 
 /*
-   Interrupt Service Routines and other global flag variables
+   Interrupt Service Routines and other global flag variables. They are defined in interrupts.cpp,
+   so that this header can be included in more than one file
 */
 
-volatile bool __rx_flag__ = false;
-volatile bool __tx_flag__ = false;
+extern volatile bool __rx_flag__;
+extern volatile bool __tx_flag__;
 
-// we got a packet, set the rx flag!
-#if defined(ESP8266) || defined(ESP32)
-    ICACHE_RAM_ATTR
-#endif
-void __set_rx_flag__(void) {
-    __rx_flag__ = true;
-}
-
-// we send a packet, set the tx flag!
-#if defined(ESP8266) || defined(ESP32)
-    ICACHE_RAM_ATTR
-#endif
-void __set_tx_flag__(void) {
-    __tx_flag__ = true;
-}
+void __set_rx_flag__(void);
+void __set_tx_flag__(void);
 
 /*
     The  RadioLibManager class!
