@@ -6,3 +6,7 @@ restarts and sends a message with id 0 again
     - number of failed ack before we start backing off
     - back off rate
     - maximum delay time
+
+- 29/12/2026 BUG in send(): rssi and snr are read after _radio.sleep(), when the radio cannot give
+  valid values any more. Fix: call getRSSI() and getSNR() first, and _radio.sleep() after them.
+  No effect as long as send() is called without the arguments rssi and snr.
