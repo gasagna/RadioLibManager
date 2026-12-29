@@ -405,7 +405,7 @@ class RadioLibManager {
         /// @param packet 
         /// @return true if the packet has been seen before
         bool _has_seen_packet(Packet_t& packet) {
-            for (int i = 0; i <= _header_cache.size(); i++) {
+            for (int i = 0; i < _header_cache.size(); i++) {
                 if (_header_cache[i] == packet.header)
                     return true;
             }
