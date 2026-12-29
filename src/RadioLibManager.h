@@ -314,7 +314,18 @@ class RadioLibManager {
                         attempt += 1;
 
                         // blocking call
-                        _transmit(pckt);
+                        retcode = _transmit(pckt);
+
+                        // if the packet has not left there is no acknowledgment to wait for:
+                        // try again, but not too many times
+                        if (retcode != RADIOLIB_ERR_NONE) {
+                            if (attempt >= _max_retries) {
+                                _state = RadioLibManagerState::ERROR;
+                            } else {
+                                _state = _detect_channel_activity == true ? RadioLibManagerState::CAD : RadioLibManagerState::TRANSMIT;
+                            }
+                            break;
+                        }
 
                         // listen for the acknowledgment or exit
                         _state = confirmed == true ?  RadioLibManagerState::RECEIVE : RadioLibManagerState::DONE;
