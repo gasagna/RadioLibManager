@@ -19,74 +19,31 @@ There is no encryption and no authentication: anyone in range can read or forge 
 ## Requirements
 
 - A radio of the SX126x family (SX1261, SX1262, SX1268).
-- RadioLib 7.x. Version 8 is not supported.
+- RadioLib 7, from version 7.8.1. Version 8 is not supported.
 - [CircularBuffer](https://github.com/rlogiacco/CircularBuffer) 1.4.0.
 
 To install, clone this repository in the `libraries` folder of Arduino.
 
-## Sender
+## Examples
+
+Start from the two complete sketches, with every setting explained. In the Arduino IDE they are under
+File > Examples > RadioLibManager:
+
+- [Sender](examples/Sender/Sender.ino) sends a temperature every ten seconds and checks that it has
+  arrived;
+- [Receiver](examples/Receiver/Receiver.ino) prints it, on another board.
+
+They are written for the Heltec Wireless Stick V3: for another board, change the four pin numbers.
+In short, once the radio has been started with RadioLib:
 
 ```cpp
-#include "RadioLib.h"
-#include "RadioLibManager.h"
+RadioLibManager<SX1262> manager(radio, 1); // 1 is the address of this device
 
-SX1262 radio = new Module(SS, DIO0, RST_LoRa, BUSY_LoRa); // pins of the Heltec Wireless Stick V3
-RadioLibManager<SX1262> manager(radio, 1);                // this device has address 1
+// sender: deliver a number to device 0, waiting up to 1000 ms for the acknowledgment
+int16_t result = manager.send((uint8_t*)&temperature, sizeof(temperature), 0, true, 1000, 1);
 
-void setup() {
-    Serial.begin(115200);
-
-    // frequency, bandwidth, spreading factor, coding rate, sync word, power, preamble length
-    int16_t status = radio.begin(869.525, 125.0, 7, 5, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, 14, 8);
-    Serial.println(status);
-}
-
-void loop() {
-    float temperature = 21.5;
-
-    // send to address 0, ask for the acknowledgment and wait up to 1000 ms for it
-    int16_t retcode = manager.send((uint8_t*)&temperature, sizeof(temperature), 0, true, 1000, 1);
-
-    // RADIOLIB_ERR_NONE (0) if the packet has been acknowledged
-    Serial.println(retcode);
-
-    delay(60000);
-}
-```
-
-## Receiver
-
-```cpp
-#include "RadioLib.h"
-#include "RadioLibManager.h"
-
-SX1262 radio = new Module(SS, DIO0, RST_LoRa, BUSY_LoRa);
-RadioLibManager<SX1262> manager(radio, 0); // this device has address 0
-
-// called once for each new packet
-void print_packet(Packet_t& packet) {
-    // never trust the length: the packet comes from the air
-    float temperature;
-    if (packet.length != sizeof(temperature))
-        return;
-
-    memcpy(&temperature, packet.payload, sizeof(temperature));
-
-    Serial.print("from ");          Serial.print(packet.header.src_address);
-    Serial.print(", temperature "); Serial.print(temperature);
-    Serial.print(", rssi ");        Serial.println(packet.rssi);
-}
-
-void setup() {
-    Serial.begin(115200);
-    radio.begin(869.525, 125.0, 7, 5, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, 14, 8);
-}
-
-void loop() {
-    // only returns if the radio gives an error: then loop() starts it again
-    int16_t retcode = manager.recvContinuous(print_packet);
-    Serial.println(retcode);
-}
+// receiver: call print_packet for each new packet
+manager.recvContinuous(print_packet);
 ```
 
 The radio settings must be the same on both sides. Check which frequencies, powers and duty cycles
@@ -121,6 +78,7 @@ short: for slow work, such as the network, put the packet in a queue and handle 
 ## Limits
 
 - Addresses go from 0 to 15.
+- There can be only one radio for each program.
 - The payload is at most 251 bytes: a LoRa packet has 255, and 4 are used by the header and the
   length.
 - The receiver remembers the last `HEADER_CACHE_SIZE` packets (5), from all the senders together,
@@ -132,3 +90,7 @@ short: for slow work, such as the network, put the packet in a queue and handle 
 ## Debugging
 
 Compile with `-DDEBUGRADIO` to print the states of the manager on the serial port.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,14 @@
+# Syntax colouring in the Arduino IDE. The columns are separated by a tab
+
+# Types
+RadioLibManager	KEYWORD1
+Packet_t	KEYWORD1
+Header	KEYWORD1
+
+# Functions
+send	KEYWORD2
+recvContinuous	KEYWORD2
+
+# Constants
+HEADER_CACHE_SIZE	LITERAL1
+MAX_PAYLOAD_LEN	LITERAL1
