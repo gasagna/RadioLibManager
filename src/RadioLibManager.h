@@ -78,6 +78,7 @@ class RadioLibManager {
                 _detect_channel_activity = detect_channel_activity;
                 _address = address;
                 _this_packet_id = 0;
+                _has_packet_id = false;
                 _state = RadioLibManagerState::IDLE;
         }
 
@@ -259,6 +260,19 @@ class RadioLibManager {
         /// @return
         int16_t send(uint8_t* data, uint8_t length, uint8_t to, bool confirmed, uint32_t ack_timeout_ms, uint8_t userflags, int* rssi=NULL, int* snr=NULL) {
 
+            // wake up the radio, because we put it to sleep at the end of the previous call.
+            // Without this, RadioLib cannot talk to it and the first attempt is lost
+            _radio.standby();
+
+            // The first time, start from a random packet id. If we always started from 0, after a
+            // restart the receiver could take our packets for ones it has already seen, and drop
+            // them. The number comes from the radio noise, so it is different at every start. We
+            // do it here and not in the constructor because the radio must have been started
+            if (_has_packet_id == false) {
+                _this_packet_id = _radio.randomByte() % (1 << PACKET_ID_NBITS);
+                _has_packet_id = true;
+            }
+
             // make packet
             Packet_t pckt = make_packet(to,
                                         _address,
@@ -270,10 +284,6 @@ class RadioLibManager {
 
             // initially no error 
             int16_t retcode = RADIOLIB_ERR_NONE;
-
-            // wake up the radio, because we put it to sleep at the end of the previous call.
-            // Without this, RadioLib cannot talk to it and the first attempt is lost
-            _radio.standby();
 
             // start from CAD or go directly to TRANSMIT
             _state = _detect_channel_activity == true ? RadioLibManagerState::CAD : RadioLibManagerState::TRANSMIT;
@@ -514,6 +524,7 @@ class RadioLibManager {
         uint16_t             _max_retries;                       ///< max number of retries for sending a packet
         uint8_t              _address;                           ///< this device address
         uint8_t              _this_packet_id;                    ///< id of the packet to be sent
+        bool                 _has_packet_id;                     ///< false until the first call to send(), which chooses a random id
         bool                 _detect_channel_activity;
         RadioLibManagerState _state;                             ///< internal state
         RADIO&               _radio;                             ///< the RadioLib radio driver
