@@ -99,6 +99,9 @@ class RadioLibManager {
             // initially no error
             int16_t retcode = RADIOLIB_ERR_NONE;
 
+            // wake up the radio, which is asleep if a previous call has ended with an error
+            _radio.standby();
+
             // go to RX state
             RadioLibManagerState _state = RadioLibManagerState::START;
 
@@ -266,6 +269,10 @@ class RadioLibManager {
 
             // initially no error 
             int16_t retcode = RADIOLIB_ERR_NONE;
+
+            // wake up the radio, because we put it to sleep at the end of the previous call.
+            // Without this, RadioLib cannot talk to it and the first attempt is lost
+            _radio.standby();
 
             // start from CAD or go directly to TRANSMIT
             _state = _detect_channel_activity == true ? RadioLibManagerState::CAD : RadioLibManagerState::TRANSMIT;
