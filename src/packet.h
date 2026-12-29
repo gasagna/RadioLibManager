@@ -4,38 +4,49 @@
 #include "Arduino.h"
 
 /*
+    The packet, as it travels through the air:
+
+        header (3 bytes) | length (1 byte) | payload (length bytes)
+
+    All the devices of a network must use the same version of this file, otherwise they do not
+    understand each other
+*/
+
+/*
     Default settings and parameters
 */
 
-// number of bits of header parameters. They can be chosen to reduce the size of the 
-// header as much as possible, given the expected number of nodes in a network.
+// Number of bits of the fields of the header. With 4 bits the addresses go from 0 to 15, with 8 the
+// packet id goes from 0 to 255. More bits allow more devices, but make every packet longer
 #define DEST_ADDRESS_NBITS 4
 #define  SRC_ADDRESS_NBITS 4
 #define    PACKET_ID_NBITS 8
 
-// The maximum payload length
+// The size of the payload array. A LoRa packet has at most 255 bytes, and 4 are used by header and
+// length: so do not send more than 251
 #define MAX_PAYLOAD_LEN  255 
 
-// Packet types
+// Packet types: data without acknowledgment, data with acknowledgment, and the acknowledgment
 #define RADIOLIBMANAGER_MSG_UNCONFIRMED 1
 #define RADIOLIBMANAGER_MSG_CONFIRMED   2
 #define RADIOLIBMANAGER_MSG_ACK         3
 
-// get message type from system flags, first two bits (least significant bit)
+// get the packet type from the system flags: it is in the two least significant bits
 #define RADIOLIBMANAGER_MSGTYPE(sysflags) (sysflags & 0b00000011)
 
-/// @brief A bit field struct to store packet information compactly in 
-// as little space as possible. The size in bits of each field also 
-// determines the range of values that the fields can have.
+/// @brief Who sends the packet, to whom, and which packet it is.
+///
+/// The number after the colon is the number of bits of each field: together they take 3 bytes. It
+/// also fixes the largest value of the field.
 struct Header {
-    uint8_t     sysflags : 4;                  ///< header flags for the system
-    uint8_t    userflags : 4;                  ///< header flags reserved to the user
+    uint8_t     sysflags : 4;                  ///< the packet type, see above
+    uint8_t    userflags : 4;                  ///< free for the user, for example for the type of data
    uint32_t dest_address : DEST_ADDRESS_NBITS; ///< the destination address
    uint32_t  src_address : SRC_ADDRESS_NBITS;  ///< the address of the source device
-   uint32_t    packet_id : PACKET_ID_NBITS;    ///< the packet id
-} __attribute__((packed)); // force this structure to be packed
+   uint32_t    packet_id : PACKET_ID_NBITS;    ///< number of the packet, one more at each new packet
+} __attribute__((packed)); // without this the compiler could leave gaps between the fields
 
-/// @brief Equality operator for headers. Used for checking if a packet has been seen before
+/// @brief Two headers are equal if all their fields are. Used to recognise a packet seen before
 inline bool operator==(const Header& lhs, const Header& rhs) {
     return (lhs.dest_address == rhs.dest_address &&
                lhs.packet_id == rhs.packet_id &&
@@ -44,28 +55,27 @@ inline bool operator==(const Header& lhs, const Header& rhs) {
                lhs.userflags == rhs.userflags);
 }
 
-/// @brief Data structure for packets sent with RadioLibManager. This is
-/// part of the private interface and this type is not exposed to user code.
+/// @brief A packet. The callback of recvContinuous receives one of these.
 typedef struct {
     Header  header;                   ///< the header
-    uint8_t length;                   ///< the length of the payload
-    uint8_t payload[MAX_PAYLOAD_LEN]; ///< the buffer array where data is stored – Not all is sent
-    int16_t rssi, snr;                ///< these never get sent
+    uint8_t length;                   ///< how many bytes of the payload are used
+    uint8_t payload[MAX_PAYLOAD_LEN]; ///< the data. Only the first length bytes are sent
+    int16_t rssi, snr;                ///< signal strength and quality, measured on arrival. Never sent
 } Packet_t;
 
-/// @brief Return the number of bytes in the packet.
-/// @param packet [IN]
-/// @return the number of bytes in the packet
+/// @brief Number of bytes to transmit: header, length and the used part of the payload.
+/// @param packet [IN] the packet
+/// @return the number of bytes
 uint8_t packet_nbytes(const Packet_t& packet); 
 
 /// @brief Construct a packet.
 /// @param dest_address [IN] the address of the destination device
 /// @param src_address [IN] the address of the source device
 /// @param msgtype [IN] the type of message
-/// @param packet_id [IN] the id of the packet
-/// @param userflags [IN] user customisable packet flags
-/// @param data [IN] the payload
-/// @param len [IN] the length of the payload (must be <= MAX_BUF_LEN)
+/// @param packet_id [IN] the number of the packet
+/// @param userflags [IN] a number from 0 to 15, free for the user
+/// @param data [IN] the bytes to copy in the payload, or NULL if there are none
+/// @param length [IN] how many bytes, at most 251
 /// @return a `Packet_t` object
 Packet_t make_packet(uint8_t dest_address,
                      uint8_t src_address,
