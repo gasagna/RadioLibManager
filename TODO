@@ -10,3 +10,9 @@ restarts and sends a message with id 0 again
 - 29/12/2026 BUG in send(): rssi and snr are read after _radio.sleep(), when the radio cannot give
   valid values any more. Fix: call getRSSI() and getSNR() first, and _radio.sleep() after them.
   No effect as long as send() is called without the arguments rssi and snr.
+
+- 29/12/2026 BUG in send(): the radio is asleep and nobody wakes it up. RadioLib wants a call to
+  standby() after sleep(). Without it (simulated with RadioLib 7.8.1, not tested on a board)
+  scanChannel() and startTransmit() wait for one second each and fail, so the first attempt is
+  never transmitted. The error is not seen, because the return code of _transmit() is ignored.
+  Fix: call _radio.standby() at the beginning of send().
