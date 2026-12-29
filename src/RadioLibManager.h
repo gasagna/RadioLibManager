@@ -369,9 +369,6 @@ class RadioLibManager {
 
                     // exit on ERROR, TIMEDOUT and DONE
                     default: {
-                        // send radio to sleep after we have sent
-                        _radio.sleep();
-
                         // increment packet counter, noting we have at most PACKET_ID_NBITS
                         _this_packet_id = (_this_packet_id + 1) % (1 << PACKET_ID_NBITS);
 
@@ -381,6 +378,10 @@ class RadioLibManager {
                         // for rssi and snr when they do not need an acknowledment
                         if (rssi != NULL) {*rssi = _radio.getRSSI();}
                         if (snr  != NULL) {*snr  = _radio.getSNR();}
+
+                        // send radio to sleep. This must come after reading rssi and snr, because
+                        // a sleeping radio cannot give them
+                        _radio.sleep();
 
                         // return radio_state
                         return retcode;

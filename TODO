@@ -7,10 +7,6 @@ restarts and sends a message with id 0 again
     - back off rate
     - maximum delay time
 
-- 29/12/2026 BUG in send(): rssi and snr are read after _radio.sleep(), when the radio cannot give
-  valid values any more. Fix: call getRSSI() and getSNR() first, and _radio.sleep() after them.
-  No effect as long as send() is called without the arguments rssi and snr.
-
 - 29/12/2026 BUG in _receiveWait(): the timeout may not be recognised (TO CHECK on a board, with
   the gateway off). The interrupt fires both when a packet arrives and when the time is over, and
   readData() has to tell the two cases apart. It recognises the timeout only if the radio answers
