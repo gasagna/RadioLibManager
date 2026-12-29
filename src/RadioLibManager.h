@@ -119,13 +119,13 @@ class RadioLibManager {
                         // readData we have put the radio in standby
                         retcode = _startReceive();
 
-                        if (retcode != RADIOLIB_ERR_NONE) {
-                            _state = RadioLibManagerState::ERROR;
-                        }
-
-                        // after turning on the radio we might need to process a packet
+                        // after turning on the radio we might need to process a packet. Do it
+                        // even if the radio has given an error: we have already sent the
+                        // acknowledgment, so the node will not send this packet again
                         if (has_packet == true) {
                             _state = RadioLibManagerState::PROCESS;
+                        } else if (retcode != RADIOLIB_ERR_NONE) {
+                            _state = RadioLibManagerState::ERROR;
                         } else {
                             _state = RadioLibManagerState::RECEIVE;
                         }
@@ -231,8 +231,9 @@ class RadioLibManager {
                         // reset flag
                         has_packet = false;
 
-                        // go to packet listening (we have already gone through START)
-                        _state = RadioLibManagerState::RECEIVE;
+                        // go to packet listening (we have already gone through START), unless
+                        // the radio has given an error there
+                        _state = retcode == RADIOLIB_ERR_NONE ? RadioLibManagerState::RECEIVE : RadioLibManagerState::ERROR;
 
                         break;
                     } // PROCESS case
