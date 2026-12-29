@@ -519,8 +519,8 @@ class RadioLibManager {
         RADIO&               _radio;                             ///< the RadioLib radio driver
         CircularBuffer<Header, HEADER_CACHE_SIZE> _header_cache; ///< cache for the headers of the last few previously seen packets.
                                                                  ///< it should be smaller than the maximum packet id sent by a node, 
-                                                                 // otherwise we would be dropping packets because the packet count 
-                                                                 // was reset, and not because a packet was sent twice
+                                                                 ///< otherwise we would be dropping packets because the packet count 
+                                                                 ///< was reset, and not because a packet was sent twice
 };
 
 #endif
